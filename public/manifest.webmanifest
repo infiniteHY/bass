@@ -1,0 +1,11 @@
+{
+  "name": "Bass Trainer · 贝斯指板闯关",
+  "short_name": "Bass Trainer",
+  "description": "四弦贝斯 C 大调指板闯关与节拍器",
+  "start_url": "/",
+  "scope": "/",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#f7f8fb",
+  "theme_color": "#1f6feb"
+}

@@ -95,6 +95,28 @@ button {
   padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px));
 }
 
+/* 闯关横屏模式：隐藏应用外壳，只保留指板画布。 */
+body.practice-active {
+  overflow: hidden;
+  touch-action: none;
+}
+
+body.practice-active .app {
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+}
+
+body.practice-active .appbar,
+body.practice-active .tabbar {
+  display: none !important;
+}
+
+body.practice-active .app-body {
+  overflow: hidden;
+  padding-bottom: 0;
+}
+
 /* ---------------- 顶部标题栏 ---------------- */
 
 .appbar {

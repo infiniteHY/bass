@@ -82,6 +82,13 @@ export default function FretboardPage() {
     return () => clearInterval(t)
   }, [playing])
 
+  // 闯关与结算期间让指板独占整个应用视口，避免全局标题栏和底部导航遮挡。
+  useEffect(() => {
+    const active = playing || !!finished
+    document.body.classList.toggle('practice-active', active)
+    return () => document.body.classList.remove('practice-active')
+  }, [playing, finished])
+
   useEffect(
     () => () => {
       clearTimeout(wrongTimer.current)
