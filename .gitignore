@@ -1,0 +1,11 @@
+node_modules
+dist
+.npm-cache
+.DS_Store
+*.local
+.vite
+dev.log
+snap1.yaml
+_*.mjs
+shot_*.png
+.playwright-cli/

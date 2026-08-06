@@ -1,0 +1,88 @@
+/* 横屏提示与强制横屏布局 */
+
+.rotate-tip {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 30px;
+  text-align: center;
+}
+
+.phone-icon {
+  position: relative;
+  color: var(--blue-600);
+  margin-bottom: 14px;
+}
+
+.phone-icon > svg:first-child {
+  width: 66px;
+  height: 66px;
+  animation: tilt 2s ease-in-out infinite;
+}
+
+@keyframes tilt {
+  0%,
+  55%,
+  100% {
+    transform: rotate(0deg);
+  }
+  75%,
+  90% {
+    transform: rotate(-90deg);
+  }
+}
+
+.phone-icon .arrow {
+  position: absolute;
+  right: -26px;
+  top: 6px;
+  width: 24px;
+  height: 24px;
+  color: var(--blue-400);
+}
+
+.rotate-tip h3 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.rotate-tip p {
+  margin: 0 0 18px;
+  font-size: 13px;
+  color: var(--text-3);
+  max-width: 260px;
+  line-height: 1.6;
+}
+
+/* 自然横屏：直接铺满 */
+.natural-landscape {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: var(--bg);
+  overflow: auto;
+}
+
+/*
+  强制横屏：把画布旋转 90°。
+  宽高互换后，视觉上等同于横屏布局。
+*/
+.force-landscape {
+  position: fixed;
+  z-index: 90;
+  background: var(--bg);
+  overflow: auto;
+  top: 0;
+  left: 100%;
+  width: 100vh;
+  height: 100vw;
+  transform: rotate(90deg);
+  transform-origin: top left;
+}

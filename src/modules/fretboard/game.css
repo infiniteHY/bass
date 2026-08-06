@@ -1,0 +1,384 @@
+/* 闯关界面与关卡列表样式 */
+
+/* ---------------- 闯关中（横屏） ---------------- */
+
+.game {
+  padding: 8px 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-height: 100%;
+  position: relative;
+}
+
+.game-hud {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.hud-quit,
+.hud-toggle {
+  padding: 5px 9px;
+  font-size: 12px;
+  flex: none;
+}
+
+.hud-toggle {
+  border: 1px solid var(--border);
+  color: var(--text-3);
+}
+
+.hud-toggle.on {
+  background: var(--blue-50);
+  border-color: var(--blue-300);
+  color: var(--blue-700);
+}
+
+.hud-stats {
+  display: flex;
+  gap: 14px;
+  font-size: 12px;
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.hud-stats b {
+  color: var(--blue-700);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.game-progress {
+  flex: none;
+}
+
+/* 当前目标提示条 */
+.target-tip {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 12px;
+  color: var(--text-2);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 7px 12px;
+}
+
+/* 盲弹提示 */
+.self-tip {
+  margin: 0 auto 4px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--text-2);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 7px 12px;
+}
+
+/* 起始键提示 */
+.start-hint {
+  margin: 0 auto 4px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--text-1);
+  background: rgba(99, 102, 241, 0.12);
+  border: 1px solid rgba(99, 102, 241, 0.4);
+  border-radius: var(--radius-sm);
+  padding: 7px 12px;
+}
+.start-hint b {
+  color: var(--accent);
+}
+.start-hint .start-note {
+  color: var(--text-2);
+}
+
+.t-str {
+  font-weight: 700;
+  color: var(--blue-700);
+}
+
+.t-fret {
+  font-weight: 600;
+}
+
+.t-note {
+  font-weight: 750;
+  font-size: 16px;
+  color: var(--blue-600);
+  letter-spacing: -0.02em;
+}
+
+.t-err {
+  color: var(--danger);
+  font-weight: 650;
+  background: var(--danger-bg);
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+/* 答错时整块指板轻微抖动 */
+.fb-blink {
+  animation: shake 0.32s ease-in-out;
+}
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  75% { transform: translateX(4px); }
+}
+
+/* ---------------- 结算弹层 ---------------- */
+
+.result-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  background: rgba(16, 24, 40, 0.45);
+  backdrop-filter: blur(3px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+}
+
+.result {
+  background: var(--surface);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  padding: 22px;
+  width: 100%;
+  max-width: 380px;
+  text-align: center;
+}
+
+.result h3 {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--blue-700);
+}
+
+.result-lv {
+  margin: 4px 0 16px;
+  font-size: 13px;
+  color: var(--text-3);
+}
+
+.result-btns {
+  display: flex;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.result-btns .btn {
+  flex: 1;
+}
+
+/* ---------------- 关卡选择（竖屏） ---------------- */
+
+.best {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--success);
+  background: var(--success-bg);
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.lv-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.lv-meta span {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--blue-700);
+  background: var(--blue-50);
+  border: 1px solid var(--blue-100);
+  padding: 3px 9px;
+  border-radius: 999px;
+}
+
+.lv-meta .tag-open {
+  color: var(--warn);
+  background: #fff6e8;
+  border-color: #ffe4bd;
+}
+
+.lv-desc {
+  font-size: 12px;
+  line-height: 1.65;
+  color: var(--text-2);
+  margin: 11px 0 0;
+}
+
+/* 音名序列显示 */
+.lv-note-seq,
+.result-scale {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 10px;
+  font-size: 12px;
+}
+
+.result-scale {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.seq-label {
+  font-weight: 600;
+  color: var(--text-3);
+  flex: none;
+  white-space: nowrap;
+}
+
+.seq-notes {
+  font-weight: 600;
+  color: var(--blue-700);
+  letter-spacing: 0.03em;
+  line-height: 1.6;
+  word-break: break-all;
+}
+
+.lv-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.lv-item {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  text-align: left;
+  transition: all 0.15s;
+}
+
+.lv-item.active {
+  background: var(--blue-50);
+  border-color: var(--blue-400);
+}
+
+.lv-no {
+  width: 26px;
+  height: 26px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-2);
+}
+
+.lv-item.active .lv-no {
+  background: var(--blue-600);
+  border-color: var(--blue-600);
+  color: #fff;
+}
+
+.lv-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.lv-info b {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 650;
+}
+
+.lv-info i {
+  display: block;
+  font-style: normal;
+  font-size: 11px;
+  color: var(--text-3);
+  margin-top: 1px;
+}
+
+.lv-done {
+  color: var(--success);
+  font-weight: 700;
+  font-size: 15px;
+}
+
+/* ---------------- 历史成绩 ---------------- */
+
+.btn.sm {
+  padding: 2px 8px;
+  font-size: 11px;
+}
+
+.rec-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.rec {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 2px;
+  font-size: 12.5px;
+  border-bottom: 1px solid var(--border);
+}
+
+.rec:last-child {
+  border-bottom: none;
+}
+
+.rec-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.rec-acc {
+  font-weight: 700;
+  color: var(--blue-700);
+  font-variant-numeric: tabular-nums;
+}
+
+.rec-time,
+.rec-date {
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+  font-size: 11.5px;
+}
+
+/* 横屏时压缩指板周边留白，保证 12 品完整可见 */
+@media (orientation: landscape) and (max-height: 460px) {
+  .game {
+    padding: 6px 8px 8px;
+    gap: 5px;
+  }
+  .fb-string-row {
+    height: 30px;
+  }
+  .fb-slabel {
+    height: 30px;
+  }
+  .target-tip {
+    padding: 5px 10px;
+  }
+}

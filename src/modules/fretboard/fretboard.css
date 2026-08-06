@@ -1,0 +1,331 @@
+/* 指板视图样式 */
+
+.fb-wrap {
+  width: 100%;
+  padding: 0 6px;
+}
+
+.fb {
+  position: relative;
+  padding-left: 30px; /* 为左侧弦名留出空间 */
+}
+
+/* ---- 品位序号 ---- */
+.fb-nums {
+  display: flex;
+  margin-bottom: 3px;
+}
+
+.fb-num {
+  flex-basis: 0;
+  text-align: center;
+  font-size: 9px;
+  font-weight: 600;
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- 指板主体 ---- */
+.fb-board {
+  position: relative;
+  border-radius: 8px;
+  overflow: hidden;
+  background: linear-gradient(180deg, #3b2a20, #2c1f18);
+  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.4), var(--shadow);
+  /* 顶部留白供最高弦的引导箭头显示，避免被 overflow 裁掉 */
+  padding: 13px 0 6px;
+}
+
+/* 品格背景 */
+.fb-cells {
+  position: absolute;
+  inset: 0;
+  display: flex;
+}
+
+.fb-cell {
+  flex-basis: 0;
+  position: relative;
+  border-right: 2px solid rgba(216, 222, 233, 0.55);
+}
+
+.fb-cell:last-child {
+  border-right: none;
+}
+
+/* 琴枕：0 品右侧的粗白边 */
+.nut-cell {
+  background: rgba(0, 0, 0, 0.22);
+  border-right: 4px solid #e8ecf2;
+}
+
+/* 品位圆点标记 */
+.marker {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 9px;
+  height: 9px;
+  margin: -4.5px 0 0 -4.5px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.26);
+}
+
+.marker.double.up {
+  top: 28%;
+}
+
+.marker.double.down {
+  top: 72%;
+}
+
+/* ---- 琴弦 ---- */
+.fb-string-row {
+  position: relative;
+  height: 34px;
+  display: flex;
+  align-items: center;
+}
+
+/* 弦本体：金属质感渐变 */
+.fb-string-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  background: linear-gradient(180deg, #f2f5f9, #9aa5b4 45%, #6b7686);
+  border-radius: 2px;
+  pointer-events: none;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+}
+
+.fb-frets {
+  position: relative;
+  display: flex;
+  width: 100%;
+  height: 100%;
+}
+
+/* ---- 可点按音位 ---- */
+.fb-dot {
+  flex-basis: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 2px; /* 增大上下留白，扩大可点区域且不挡 hit 视觉 */
+  position: relative;
+  min-width: 0;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+}
+
+/* 目标音位需浮于其它弦之上，避免箭头被相邻行遮挡 */
+.fb-dot.target {
+  z-index: 3;
+}
+
+.hit {
+  position: relative;
+  width: 25px;
+  height: 25px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  pointer-events: none; /* 视觉装饰层不拦截点击，命中判定始终用本格 button */
+}
+
+/* 已完成的音 */
+.fb-dot.done .hit {
+  background: rgba(23, 166, 115, 0.32);
+  box-shadow: inset 0 0 0 1px rgba(23, 166, 115, 0.55);
+}
+
+/* 空弦音位：圆环样式区别于有品，便于辨识 */
+.fb-dot.open .hit {
+  background: transparent;
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.45);
+}
+.fb-dot.open .hit::before {
+  content: '○';
+  font-size: 12px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.7);
+}
+.fb-dot.open.done .hit {
+  background: rgba(23, 166, 115, 0.32);
+  box-shadow: inset 0 0 0 2px rgba(23, 166, 115, 0.7);
+}
+.fb-dot.open.done .hit::before {
+  content: '●';
+  color: #fff;
+}
+
+/* 起始键标记（仅提示第一个要弹的键）：
+   视觉与命中区域严格保持在该品格 button 内，避免溢出误命中相邻弦/品 */
+.fb-dot.start .hit {
+  background: var(--accent);
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.92), 0 0 18px rgba(99, 102, 241, 0.85);
+  width: 30px;
+  height: 30px;
+  animation: startPulse 1.1s ease-in-out infinite;
+  pointer-events: none; /* 点击穿透到本格 button，保证命中判定一致 */
+}
+
+/* 起始键弹对后：转为绿色完成态（优先级高于 start 蓝标） */
+.fb-dot.start.done .hit {
+  background: rgba(23, 166, 115, 0.32);
+  box-shadow: inset 0 0 0 2px rgba(23, 166, 115, 0.7);
+  width: 25px;
+  height: 25px;
+  animation: none;
+}
+@keyframes startPulse {
+  0%,
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.92), 0 0 18px rgba(99, 102, 241, 0.85);
+  }
+  50% {
+    transform: scale(1.08); /* 轻微放大，不溢出品格 */
+    box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.95), 0 0 26px rgba(99, 102, 241, 1);
+  }
+}
+
+/* 音名标签 */
+.lbl {
+  font-size: 10px;
+  font-weight: 700;
+  font-style: normal;
+  color: rgba(255, 255, 255, 0.62);
+  letter-spacing: -0.02em;
+}
+
+/* ---- 目标音：蓝色高亮 + 呼吸光环 ---- */
+.fb-dot.target .hit {
+  background: var(--blue-600);
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85), 0 0 14px rgba(63, 111, 240, 0.9);
+}
+
+.fb-dot.target .lbl {
+  color: #fff;
+}
+
+.ring {
+  position: absolute;
+  inset: -5px;
+  border-radius: 50%;
+  border: 2px solid var(--blue-300);
+  animation: ringPulse 1.15s ease-out infinite;
+}
+
+@keyframes ringPulse {
+  0% {
+    transform: scale(0.85);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(1.5);
+    opacity: 0;
+  }
+}
+
+/* ---- 错误音：红色闪烁 ---- */
+.fb-dot.wrong .hit {
+  background: var(--danger);
+  animation: wrongFlash 0.42s ease-out;
+}
+
+.fb-dot.wrong .lbl {
+  color: #fff;
+}
+
+@keyframes wrongFlash {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  25% {
+    transform: scale(1.32);
+  }
+  60% {
+    transform: scale(0.94);
+  }
+}
+
+/* 答错时指向正确位置的箭头，悬于目标音位正上方 */
+.arrow-cue {
+  position: absolute;
+  bottom: calc(100% + 3px);
+  left: 50%;
+  width: 0;
+  height: 0;
+  margin-left: -6px;
+  border-left: 6px solid transparent;
+  border-right: 6px solid transparent;
+  border-top: 8px solid var(--blue-300);
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.5));
+  animation: arrowBounce 0.5s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes arrowBounce {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+/* 目标位置闪烁（答错时用于引导） */
+.fb-dot.target.blink .hit {
+  animation: targetBlink 0.42s ease-in-out 2;
+}
+
+@keyframes targetBlink {
+  0%,
+  100% {
+    box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85), 0 0 14px rgba(63, 111, 240, 0.9);
+  }
+  50% {
+    box-shadow: 0 0 0 5px rgba(255, 255, 255, 0.95), 0 0 26px rgba(63, 111, 240, 1);
+  }
+}
+
+/* ---- 左侧弦名 ---- */
+/* 与 .fb-board 的上下内边距保持一致，确保弦名与琴弦逐行对齐 */
+.fb-strings-label {
+  position: absolute;
+  left: 0;
+  top: 16px; /* 品位序号行高度 */
+  bottom: 0;
+  width: 28px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  padding: 13px 0 6px;
+}
+
+.fb-slabel {
+  height: 34px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.1;
+}
+
+.fb-slabel b {
+  font-size: 13px;
+  font-weight: 750;
+  color: var(--blue-700);
+}
+
+.fb-slabel span {
+  font-size: 9px;
+  color: var(--text-3);
+}

@@ -1,0 +1,21 @@
+{
+  "name": "bass-trainer",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Web 端手机应用：贝斯指板闯关教学 + 贝斯专用节拍器",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@playwright/cli": "^0.1.18",
+    "@vitejs/plugin-react": "^4.3.4",
+    "vite": "^5.4.11"
+  }
+}
