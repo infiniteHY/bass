@@ -16,36 +16,64 @@ function isLandscape() {
   return window.innerWidth > window.innerHeight
 }
 
+function isFullscreen() {
+  if (typeof document === 'undefined') return false
+  return !!(document.fullscreenElement || document.webkitFullscreenElement)
+}
+
+async function enterFullscreen() {
+  if (typeof document === 'undefined' || isFullscreen()) return isFullscreen()
+  const el = document.documentElement
+  const request = el.requestFullscreen || el.webkitRequestFullscreen
+  if (!request) return false
+
+  try {
+    await request.call(el, { navigationUI: 'hide' })
+  } catch {
+    try {
+      await request.call(el)
+    } catch {
+      return false
+    }
+  }
+  return isFullscreen()
+}
+
 /**
  * 必须在用户点按事件内立即调用，浏览器才会允许进入全屏并锁定横屏。
  * 返回调用后的真实朝向；不支持锁定时由组件显示手动旋转提示。
  */
 export async function requestLandscapeMode() {
-  if (typeof document === 'undefined' || typeof screen === 'undefined') return isLandscape()
+  if (typeof document === 'undefined' || typeof screen === 'undefined') {
+    return { landscape: isLandscape(), fullscreen: false }
+  }
   try {
-    const el = document.documentElement
-    if (el.requestFullscreen && !document.fullscreenElement) {
-      await el.requestFullscreen({ navigationUI: 'hide' })
-    }
+    await enterFullscreen()
     if (screen.orientation?.lock) await screen.orientation.lock('landscape')
   } catch {
     /* 不支持或权限不足时交由提示层处理 */
   }
-  return isLandscape()
+  return { landscape: isLandscape(), fullscreen: isFullscreen() }
 }
 
 export default function LandscapeGate({ children }) {
   const [landscape, setLandscape] = useState(isLandscape)
+  const [fullscreen, setFullscreen] = useState(isFullscreen)
   const [forceRotate, setForceRotate] = useState(false)
 
   // 监听尺寸/朝向变化
   useEffect(() => {
     const onResize = () => setLandscape(isLandscape())
+    const onFullscreen = () => setFullscreen(isFullscreen())
     window.addEventListener('resize', onResize)
     window.addEventListener('orientationchange', onResize)
+    document.addEventListener('fullscreenchange', onFullscreen)
+    document.addEventListener('webkitfullscreenchange', onFullscreen)
     return () => {
       window.removeEventListener('resize', onResize)
       window.removeEventListener('orientationchange', onResize)
+      document.removeEventListener('fullscreenchange', onFullscreen)
+      document.removeEventListener('webkitfullscreenchange', onFullscreen)
     }
   }, [])
 
@@ -53,22 +81,38 @@ export default function LandscapeGate({ children }) {
   useEffect(() => {
     let cancelled = false
     const lock = async () => {
-      const actualLandscape = await requestLandscapeMode()
-      if (!cancelled) setLandscape(actualLandscape)
+      const mode = await requestLandscapeMode()
+      if (!cancelled) {
+        setLandscape(mode.landscape)
+        setFullscreen(mode.fullscreen)
+      }
     }
     lock()
     return () => {
       cancelled = true
       try {
         screen.orientation?.unlock?.()
-        if (document.fullscreenElement) document.exitFullscreen?.()
+        if (isFullscreen()) {
+          const exit = document.exitFullscreen || document.webkitExitFullscreen
+          exit?.call(document)
+        }
       } catch {
         /* 忽略 */
       }
     }
   }, [])
 
-  const handleForce = useCallback(() => setForceRotate(true), [])
+  const handleForce = useCallback(async () => {
+    const mode = await requestLandscapeMode()
+    setFullscreen(mode.fullscreen)
+    setForceRotate(true)
+  }, [])
+
+  const handleFullscreen = useCallback(async () => {
+    const mode = await requestLandscapeMode()
+    setLandscape(mode.landscape)
+    setFullscreen(mode.fullscreen)
+  }, [])
 
   if (!landscape && !forceRotate) {
     return (
@@ -86,7 +130,7 @@ export default function LandscapeGate({ children }) {
         <h3>请横屏使用</h3>
         <p>指板闯关需要横屏才能完整显示 12 个品位</p>
         <button className="btn primary" onClick={handleForce}>
-          仍以横屏布局继续
+          进入全屏横屏
         </button>
       </div>
     )
@@ -96,6 +140,11 @@ export default function LandscapeGate({ children }) {
   return (
     <div className={forceRotate && !landscape ? 'force-landscape' : 'natural-landscape'}>
       {children}
+      {!fullscreen && (
+        <button className="fullscreen-button" onClick={handleFullscreen} aria-label="进入全屏">
+          全屏
+        </button>
+      )}
     </div>
   )
 }

@@ -12,7 +12,7 @@ import {
   BPM_MAX,
   getTimeSignature,
 } from '../../core/metronome.js'
-import { CLICK_TIMBRES, unlockAudio } from '../../core/audio.js'
+import { CLICK_TIMBRES } from '../../core/audio.js'
 import './metronome.css'
 
 /** BPM 速度术语 */
@@ -35,10 +35,12 @@ export default function MetronomePage() {
   // 点击测速
   const tapsRef = useRef([])
   const [tapHint, setTapHint] = useState('')
+  const [audioHint, setAudioHint] = useState('')
 
   const handleToggle = async () => {
-    await unlockAudio()
-    metronome.toggle()
+    setAudioHint('')
+    const success = await metronome.toggle()
+    if (!success) setAudioHint('浏览器未允许声音，请再次点击开始')
   }
 
   const handleTap = () => {
@@ -120,6 +122,7 @@ export default function MetronomePage() {
           })}
         </div>
         <p className="hint">点按数字可自定义重拍位置</p>
+        {audioHint && <p className="audio-hint" role="alert">{audioHint}</p>}
 
         <div className="metro-actions">
           <button className="btn" onClick={handleTap}>

@@ -9,7 +9,7 @@
  * 引擎独立于任何 React 组件存在，不随组件卸载而停止。
  */
 
-import { CLICK_TIMBRES, getContext, playClick } from './audio.js'
+import { CLICK_TIMBRES, getContext, playClick, unlockAudio } from './audio.js'
 
 /** 调度器每次唤醒的间隔（毫秒） */
 const LOOKAHEAD_MS = 25
@@ -107,7 +107,13 @@ class MetronomeEngine {
 
   _scheduler = () => {
     const c = getContext()
-    if (!c) return
+    if (!c || c.state !== 'running') return
+
+    // 页面从后台恢复时丢弃已经过期的预约，避免瞬间补响一串节拍。
+    if (this._nextNoteTime < c.currentTime - SCHEDULE_AHEAD) {
+      this._nextNoteTime = c.currentTime + 0.03
+      this._pending = []
+    }
 
     while (this._nextNoteTime < c.currentTime + SCHEDULE_AHEAD) {
       const beat = this._currentBeat
@@ -130,17 +136,11 @@ class MetronomeEngine {
   }
 
   async start() {
-    if (this.isRunning) return
+    if (this.isRunning) return true
+    const unlocked = await unlockAudio()
+    if (!unlocked) return false
     const c = getContext()
-    if (!c) return
-    if (c.state === 'suspended') {
-      try {
-        await c.resume()
-      } catch {
-        return
-      }
-    }
-    if (c.state !== 'running') return
+    if (!c || c.state !== 'running') return false
 
     this._currentBeat = 0
     this._visualBeat = 0
@@ -152,6 +152,7 @@ class MetronomeEngine {
     // 先排程，让第一拍进入音频时间轴；currentBeat 待声音真正响起时再更新
     this._scheduler()
     this._emit()
+    return true
   }
 
   stop() {
@@ -167,8 +168,11 @@ class MetronomeEngine {
   }
 
   async toggle() {
-    if (this.isRunning) this.stop()
-    else await this.start()
+    if (this.isRunning) {
+      this.stop()
+      return true
+    }
+    return this.start()
   }
 
   setBpm(v) {

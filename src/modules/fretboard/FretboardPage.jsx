@@ -99,8 +99,8 @@ export default function FretboardPage() {
 
   const start = useCallback(async () => {
     // 两个受浏览器手势限制的请求都要在点击回调中立即发起。
-    const landscapeRequest = requestLandscapeMode()
     const audioRequest = unlockAudio()
+    const landscapeRequest = requestLandscapeMode()
     clearTimeout(wrongTimer.current)
     clearTimeout(finishTimer.current)
     clearTimeout(turnaroundTimer.current)
