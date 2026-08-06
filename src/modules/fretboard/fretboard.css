@@ -166,7 +166,7 @@
 /* 起始键标记（仅提示第一个要弹的键）：
    视觉与命中区域严格保持在该品格 button 内，避免溢出误命中相邻弦/品 */
 .fb-dot.start .hit {
-  background: var(--accent);
+  background: var(--blue-600);
   box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.92), 0 0 18px rgba(99, 102, 241, 0.85);
   width: 30px;
   height: 30px;

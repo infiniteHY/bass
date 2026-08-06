@@ -23,7 +23,7 @@ function tempoTerm(bpm) {
   if (bpm < 108) return 'Andante 行板'
   if (bpm < 120) return 'Moderato 中板'
   if (bpm < 156) return 'Allegro 快板'
-  if (bpm < 200) return 'Vivace activo'
+  if (bpm < 200) return 'Vivace 活板'
   return 'Presto 急板'
 }
 
@@ -110,6 +110,8 @@ export default function MetronomePage() {
                   active ? 'on' : '',
                 ].join(' ')}
                 onClick={() => metronome.toggleAccent(i)}
+                aria-pressed={!!accents[i]}
+                aria-label={`第 ${i + 1} 拍${accents[i] ? '，重拍' : '，弱拍'}`}
                 title="点按设为重拍 / 弱拍"
               >
                 <span>{i + 1}</span>

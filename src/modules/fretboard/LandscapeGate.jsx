@@ -16,6 +16,24 @@ function isLandscape() {
   return window.innerWidth > window.innerHeight
 }
 
+/**
+ * 必须在用户点按事件内立即调用，浏览器才会允许进入全屏并锁定横屏。
+ * 返回调用后的真实朝向；不支持锁定时由组件显示手动旋转提示。
+ */
+export async function requestLandscapeMode() {
+  if (typeof document === 'undefined' || typeof screen === 'undefined') return isLandscape()
+  try {
+    const el = document.documentElement
+    if (el.requestFullscreen && !document.fullscreenElement) {
+      await el.requestFullscreen({ navigationUI: 'hide' })
+    }
+    if (screen.orientation?.lock) await screen.orientation.lock('landscape')
+  } catch {
+    /* 不支持或权限不足时交由提示层处理 */
+  }
+  return isLandscape()
+}
+
 export default function LandscapeGate({ children }) {
   const [landscape, setLandscape] = useState(isLandscape)
   const [forceRotate, setForceRotate] = useState(false)
@@ -35,16 +53,8 @@ export default function LandscapeGate({ children }) {
   useEffect(() => {
     let cancelled = false
     const lock = async () => {
-      try {
-        const el = document.documentElement
-        if (el.requestFullscreen && !document.fullscreenElement) {
-          await el.requestFullscreen({ navigationUI: 'hide' })
-        }
-        await screen.orientation?.lock?.('landscape')
-        if (!cancelled) setLandscape(true)
-      } catch {
-        /* 不支持时交由提示层处理 */
-      }
+      const actualLandscape = await requestLandscapeMode()
+      if (!cancelled) setLandscape(actualLandscape)
     }
     lock()
     return () => {

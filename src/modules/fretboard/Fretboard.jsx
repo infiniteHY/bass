@@ -33,7 +33,6 @@ export default function Fretboard({
   startPos,     // 起始键位置 { stringIdx, fret }（仅提示第一个键）
   onPress,      // 点按回调 (stringIdx, fret)
   disabled,
-  interactive,  // 是否处于可点状态（闯关中）
 }) {
   const totalW = NUT_W + WIDTHS.reduce((a, b) => a + b, 0)
 
@@ -94,6 +93,7 @@ export default function Fretboard({
                     return (
                       <button
                         key={fret}
+                        disabled={disabled}
                         className={[
                           'fb-dot',
                           fret === 0 ? 'open' : '',

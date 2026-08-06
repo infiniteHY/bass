@@ -9,7 +9,7 @@
  * 引擎独立于任何 React 组件存在，不随组件卸载而停止。
  */
 
-import { getContext, playClick } from './audio.js'
+import { CLICK_TIMBRES, getContext, playClick } from './audio.js'
 
 /** 调度器每次唤醒的间隔（毫秒） */
 const LOOKAHEAD_MS = 25
@@ -133,7 +133,14 @@ class MetronomeEngine {
     if (this.isRunning) return
     const c = getContext()
     if (!c) return
-    if (c.state === 'suspended') await c.resume()
+    if (c.state === 'suspended') {
+      try {
+        await c.resume()
+      } catch {
+        return
+      }
+    }
+    if (c.state !== 'running') return
 
     this._currentBeat = 0
     this._visualBeat = 0
@@ -159,12 +166,13 @@ class MetronomeEngine {
     this._emit()
   }
 
-  toggle() {
+  async toggle() {
     if (this.isRunning) this.stop()
-    else this.start()
+    else await this.start()
   }
 
   setBpm(v) {
+    if (!Number.isFinite(v)) return
     const next = Math.min(BPM_MAX, Math.max(BPM_MIN, Math.round(v)))
     if (next === this.bpm) return
     this.bpm = next
@@ -172,10 +180,14 @@ class MetronomeEngine {
   }
 
   setSignature(id) {
+    if (!TIME_SIGNATURES.some((signature) => signature.id === id)) return
     if (id === this.signature) return
     this.signature = id
     this.accents = defaultAccents(id)
     this._currentBeat = 0
+    this._visualBeat = 0
+    // 丢弃旧拍号尚未触发的视觉事件，避免切换后出现越界高亮。
+    this._pending = []
     this._emit()
   }
 
@@ -187,11 +199,13 @@ class MetronomeEngine {
   }
 
   setTimbre(id) {
+    if (!CLICK_TIMBRES[id]) return
     this.timbre = id
     this._emit()
   }
 
   setVolume(v) {
+    if (!Number.isFinite(v)) return
     this.volume = Math.min(1, Math.max(0, v))
     this._emit()
   }

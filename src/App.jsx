@@ -74,6 +74,7 @@ export default function App() {
         <button
           className={tab === 'fretboard' ? 'active' : ''}
           onClick={() => setTab('fretboard')}
+          aria-current={tab === 'fretboard' ? 'page' : undefined}
         >
           <IconFret />
           指板闯关
@@ -81,6 +82,7 @@ export default function App() {
         <button
           className={tab === 'metronome' ? 'active' : ''}
           onClick={() => setTab('metronome')}
+          aria-current={tab === 'metronome' ? 'page' : undefined}
         >
           <IconMetro />
           节拍器

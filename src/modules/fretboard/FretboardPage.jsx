@@ -7,12 +7,21 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Fretboard from './Fretboard.jsx'
-import LandscapeGate from './LandscapeGate.jsx'
-import { LEVELS, getLevel, directionLabel, strategyLabel } from '../../core/levels.js'
+import LandscapeGate, { requestLandscapeMode } from './LandscapeGate.jsx'
+import {
+  ASCENDING_NOTE_COUNT,
+  LEVELS,
+  directionLabel,
+  getLevel,
+  getPlayedPositionKeys,
+  strategyLabel,
+} from '../../core/levels.js'
 import { STRINGS, midiAt, midiToFreq } from '../../core/music.js'
 import { playBassNote, unlockAudio } from '../../core/audio.js'
 import { useApp } from '../../store/AppContext.jsx'
 import './game.css'
+
+const TURNAROUND_HOLD_MS = 2000
 
 /** 毫秒格式化为 m:ss */
 function fmtTime(ms) {
@@ -37,32 +46,34 @@ export default function FretboardPage() {
   const [cursor, setCursor] = useState(0)
   const [wrongAt, setWrongAt] = useState(null)
   const [blink, setBlink] = useState(false)
-  const [showNotes, setShowNotes] = useState(false)
   const [hits, setHits] = useState(0)
   const [misses, setMisses] = useState(0)
+  const [returning, setReturning] = useState(false)
   const [startAt, setStartAt] = useState(0)
   const [now, setNow] = useState(0)
   const [finished, setFinished] = useState(null)
   const wrongTimer = useRef(null)
+  const finishTimer = useRef(null)
+  const turnaroundTimer = useRef(null)
+  const wrongSteps = useRef(new Set())
 
   const level = useMemo(() => getLevel(levelId), [levelId])
   const path = level.path
+  const isTurnaroundPause = playing && cursor === ASCENDING_NOTE_COUNT && !returning
   // 当前目标（内部判定用，不在指板上显示，保持盲弹）
-  const target = playing && cursor < path.length ? path[cursor] : null
+  const target = playing && !isTurnaroundPause && cursor < path.length ? path[cursor] : null
 
-  // 起始键提示：仅从第 2 关起、且在第一个音尚未弹对时，显示第一个要弹的位置；
+  // 每关第一个音尚未弹对时显示起点；
   // 弹对后蓝标消失、由绿色 done 反馈替代，视觉与进度完全一致
   const startPos = path[0]
-  const showStartHint = playing && level.id !== 1 && !!startPos && cursor === 0
+  const showStartHint = playing && !!startPos && cursor === 0
 
   // 已正确完成的位置集合（仅显示绿色轨迹，不剧透下一步）
-  const playedSet = useMemo(() => {
-    const s = new Set()
-    for (let i = 0; i < cursor && i < path.length; i += 1) {
-      s.add(`${path[i].stringIdx}:${path[i].fret}`)
-    }
-    return s
-  }, [cursor, path])
+  // 回程开始时清空全部上行轨迹，最高音也要重新点击后才再次出现。
+  const playedSet = useMemo(
+    () => getPlayedPositionKeys(path, cursor, returning),
+    [cursor, path, returning],
+  )
 
   // 计时器
   useEffect(() => {
@@ -71,30 +82,53 @@ export default function FretboardPage() {
     return () => clearInterval(t)
   }, [playing])
 
-  useEffect(() => () => clearTimeout(wrongTimer.current), [])
+  useEffect(
+    () => () => {
+      clearTimeout(wrongTimer.current)
+      clearTimeout(finishTimer.current)
+      clearTimeout(turnaroundTimer.current)
+    },
+    [],
+  )
 
-  const elapsed = playing ? now - startAt : 0
+  const elapsed = finished?.duration ?? (playing ? Math.max(0, now - startAt) : 0)
   const total = path.length
+  const ascendingCount = ASCENDING_NOTE_COUNT
+  const phase = isTurnaroundPause ? '折返' : returning ? '回程' : '上行'
   const accuracy = hits + misses === 0 ? 100 : Math.round((hits / (hits + misses)) * 100)
 
   const start = useCallback(async () => {
-    await unlockAudio()
+    // 两个受浏览器手势限制的请求都要在点击回调中立即发起。
+    const landscapeRequest = requestLandscapeMode()
+    const audioRequest = unlockAudio()
+    clearTimeout(wrongTimer.current)
+    clearTimeout(finishTimer.current)
+    clearTimeout(turnaroundTimer.current)
+    wrongSteps.current.clear()
     setPlaying(true)
     setFinished(null)
     setCursor(0)
     setHits(0)
     setMisses(0)
+    setReturning(false)
     setWrongAt(null)
-    setShowNotes(false)
+    setBlink(false)
     const t = Date.now()
     setStartAt(t)
     setNow(t)
+    await Promise.allSettled([landscapeRequest, audioRequest])
   }, [])
 
   const quit = useCallback(() => {
+    clearTimeout(wrongTimer.current)
+    clearTimeout(finishTimer.current)
+    clearTimeout(turnaroundTimer.current)
     setPlaying(false)
     setFinished(null)
     setCursor(0)
+    setWrongAt(null)
+    setBlink(false)
+    setReturning(false)
   }, [])
 
   /** 指板点按：每弹一个立即验证 */
@@ -110,25 +144,44 @@ export default function FretboardPage() {
 
         const next = cursor + 1
         if (next >= path.length) {
+          clearTimeout(wrongTimer.current)
           const duration = Date.now() - startAt
           const acc = Math.round(((hits + 1) / (hits + 1 + misses)) * 100)
-          setPlaying(false)
           setCursor(next)
-          setFinished({ duration, accuracy: acc, notes: path.length, wrongIdx: [], hit: hits + 1 })
-          addRecord({
+          const result = {
+            duration,
+            accuracy: acc,
+            wrongIdx: [...wrongSteps.current].sort((a, b) => a - b),
+            misses,
+          }
+          const record = {
             levelId: level.id,
             levelName: level.name,
             accuracy: acc,
             duration,
             notes: path.length,
             completed: true,
-          })
-          vibrate([18, 60, 18, 60, 40])
+          }
+
+          // 先让最后一个音位显示为绿色，再弹出结算层。
+          finishTimer.current = setTimeout(() => {
+            setPlaying(false)
+            setFinished(result)
+            addRecord(record)
+            vibrate([18, 60, 18, 60, 40])
+          }, 420)
         } else {
           setCursor(next)
+          if (next === ASCENDING_NOTE_COUNT) {
+            clearTimeout(turnaroundTimer.current)
+            turnaroundTimer.current = setTimeout(() => {
+              setReturning(true)
+            }, TURNAROUND_HOLD_MS)
+          }
         }
       } else {
         // 错误：红闪提示点错的位置（不剧透答案），需重弹正确位置
+        wrongSteps.current.add(cursor)
         setMisses((m) => m + 1)
         setWrongAt({ stringIdx, fret })
         setBlink(true)
@@ -156,6 +209,7 @@ export default function FretboardPage() {
               ← 退出
             </button>
             <div className="hud-stats">
+              <span className={`phase ${phase === '回程' ? 'returning' : ''}`}>{phase}</span>
               <span>
                 <b>{Math.min(cursor, total)}</b>/{total}
               </span>
@@ -176,7 +230,7 @@ export default function FretboardPage() {
 
           {showStartHint && (
             <div className="start-hint">
-              起始键：<b>{STRINGS[startPos.stringIdx].label}</b>{' '}
+              本关起点：<b>{STRINGS[startPos.stringIdx].label}</b>{' '}
               {startPos.fret === 0 ? '空弦' : `第 ${startPos.fret} 品`}
               <span className="start-note">（{startPos.note}）</span>
             </div>
@@ -188,8 +242,7 @@ export default function FretboardPage() {
               wrongAt={wrongAt}
               startPos={showStartHint ? startPos : null}
               onPress={handlePress}
-              disabled={!playing}
-              interactive={playing}
+              disabled={!playing || !target}
             />
           </div>
 
@@ -197,7 +250,7 @@ export default function FretboardPage() {
           {finished && (
             <div className="result-mask">
               <div className="result">
-                <h3>{finished.wrongIdx.length === 0 ? '全部正确' : '验证结果'}</h3>
+                <h3>{finished.misses === 0 ? '全部正确' : '完成练习'}</h3>
                 <p className="result-lv">{level.name}</p>
                 <div className="stat-row">
                   <div className="stat">
@@ -209,14 +262,25 @@ export default function FretboardPage() {
                     <div className="k">用时</div>
                   </div>
                   <div className="stat">
-                    <div className="v">{finished.hit}/{finished.notes}</div>
-                    <div className="k">对/总</div>
+                    <div className="v">{finished.misses}</div>
+                    <div className="k">错音次数</div>
                   </div>
                 </div>
-                {/* 通关后揭示完整音阶（闯关过程中不剧透） */}
-                <div className="result-scale">
-                  <span className="seq-label">本关音阶：</span>
-                  <span className="seq-notes">{path.map((p) => p.note).join(' → ')}</span>
+                {/* 通关后揭示每弦指型（闯关过程中不剧透） */}
+                <div className="result-scale pattern-review">
+                  <span className="seq-label">本关指型：</span>
+                  <span className="pattern-rows">
+                    {STRINGS.map((string, stringIdx) => (
+                      <span key={string.index}>
+                        <b>{string.label}</b>
+                        {path
+                          .slice(0, ascendingCount)
+                          .filter((position) => position.stringIdx === stringIdx)
+                          .map((position) => position.note)
+                          .join(' → ')}
+                      </span>
+                    ))}
+                  </span>
                 </div>
                 {finished.wrongIdx.length > 0 && (
                   <div className="result-scale wrong">
@@ -287,6 +351,7 @@ export default function FretboardPage() {
         </h3>
         <div className="lv-meta">
           <span>{level.scaleName}</span>
+          <span>把位 {level.fretRange[0]}–{level.fretRange[1]} 品</span>
           <span>{directionLabel(level.direction)}</span>
           <span>{strategyLabel(level.strategy)}</span>
           <span>{level.total} 个音</span>

@@ -11,13 +11,24 @@ import { metronome } from '../core/metronome.js'
 
 const AppContext = createContext(null)
 
-const STORAGE_KEY = 'bass-trainer:records'
+// 关卡规则已更新为 C 大调三音一弦；使用新版本键避免旧关卡编号误标为已通关。
+const STORAGE_KEY = 'bass-trainer:records:v2'
 
 /** 从 localStorage 读取历史成绩 */
 function loadRecords() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
-    return raw ? JSON.parse(raw) : []
+    if (!raw) return []
+    const parsed = JSON.parse(raw)
+    if (!Array.isArray(parsed)) return []
+    return parsed.filter(
+      (record) =>
+        record &&
+        Number.isInteger(record.levelId) &&
+        Number.isFinite(record.accuracy) &&
+        Number.isFinite(record.duration) &&
+        Number.isFinite(record.at),
+    )
   } catch {
     return []
   }
